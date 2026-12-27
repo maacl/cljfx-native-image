@@ -9,8 +9,8 @@
 
 (def fx-namespaces
   "cljfx components used by the views (:fx/type)."
-  '[cljfx.fx.stage cljfx.fx.scene cljfx.fx.v-box
-    cljfx.fx.text-field cljfx.fx.button cljfx.fx.label])
+  '[cljfx.fx.stage cljfx.fx.scene cljfx.fx.v-box cljfx.fx.h-box
+    cljfx.fx.button cljfx.fx.label])
 
 (def windows? (str/starts-with? (System/getProperty "os.name") "Windows"))
 
@@ -47,7 +47,7 @@
     (spit script (pr-str `(do (binding [*compile-path* ~class-dir
                                         *compile-files* true
                                         *warn-on-reflection* true]
-                                (require '~'launcher.sum '~'sum.infra.ui
+                                (require '~'launcher.calc '~'calc.infra.ui
                                          ~@(map (fn [n] `'~n) fx-namespaces)))
                               (System/exit 0))))
     (io/make-parents (io/file class-dir "x"))
@@ -65,7 +65,7 @@
   Class/forName when the namespace loads."
   [file]
   (->> (String. (Files/readAllBytes (.toPath file)) "ISO-8859-1")
-       (re-seq #"(?:java|javax|javafx|jdk|com\.sun|clojure|cljfx|sum|launcher)\.[A-Za-z0-9_.$]+")
+       (re-seq #"(?:java|javax|javafx|jdk|com\.sun|clojure|cljfx|calc|launcher)\.[A-Za-z0-9_.$]+")
        (remove #(str/ends-with? % "."))))
 
 (defn write-metadata
@@ -75,14 +75,14 @@
                    (filter #(str/ends-with? (str %) ".class")))
         compiled (map #(class-name (subs (str %) (inc (count class-dir)))) files)
         types (sort (set (concat compiled (mapcat referenced-classes files))))
-        entry #(if (= % "launcher.App")
-                 "{\"type\": \"launcher.App\", \"methods\": [{\"name\": \"<init>\", \"parameterTypes\": []}]}"
+        entry #(if (= % "launcher.CalcApp")
+                 "{\"type\": \"launcher.CalcApp\", \"methods\": [{\"name\": \"<init>\", \"parameterTypes\": []}]}"
                  (str "{\"type\": \"" % "\"}"))
-        file (io/file class-dir "META-INF/native-image/sum/reachability-metadata.json")]
+        file (io/file class-dir "META-INF/native-image/cljfx-calc/reachability-metadata.json")]
     (io/make-parents file)
     (spit file (str "{\"reflection\": [\n" (str/join ",\n" (map entry types)) "\n],\n"
                     "\"resources\": [{\"glob\": \"cljfx/**/*__init.class\"},\n"
-                    "              {\"glob\": \"sum/**/*__init.class\"}]}\n"))))
+                    "              {\"glob\": \"calc/**/*__init.class\"}]}\n"))))
 
 (defn native [_]
   (b/delete {:path "target"})
@@ -95,8 +95,8 @@
                         "--initialize-at-build-time=clojure,launcher"
                         "--enable-native-access=ALL-UNNAMED"
                         "--no-fallback"
-                        "-o" "target/sum"]
+                        "-o" "target/cljfx-calc"]
                  ;; Windows: a GUI program, without a console window
                  windows? (conj "-H:NativeLinkerOption=/SUBSYSTEM:WINDOWS"
                                 "-H:NativeLinkerOption=/ENTRY:mainCRTStartup")
-                 true (conj "launcher.sum")))))
+                 true (conj "launcher.calc")))))

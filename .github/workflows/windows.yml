@@ -20,6 +20,12 @@ jobs:
         with:
           cli: latest
 
+      - name: Unit tests
+        run: clojure -M:test
+
+      - name: UI resize test
+        run: clojure -M:test-ui
+
       # native-image finds Visual Studio by itself
       - name: Native image
         shell: pwsh
@@ -29,12 +35,12 @@ jobs:
       - name: Smoke test
         shell: pwsh
         run: |
-          Get-Item target\sum.exe | Select-Object Name, Length
-          $env:SUM_SMOKE_TEST = "1"
-          $p = Start-Process target\sum.exe -PassThru
+          Get-Item target\cljfx-calc.exe | Select-Object Name, Length
+          $env:CLJFX_CALC_SMOKE_TEST = "1"
+          $p = Start-Process target\cljfx-calc.exe -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Smoke test timed out" }
           if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
-          $bytes = [IO.File]::ReadAllBytes("target\sum.exe")
+          $bytes = [IO.File]::ReadAllBytes("target\cljfx-calc.exe")
           $pe = [BitConverter]::ToInt32($bytes, 0x3c)
           $subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5c)
           Write-Host "PE subsystem: $subsystem (2 = GUI, 3 = console)"
@@ -42,5 +48,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: sum-windows-x64
-          path: target/sum.exe
+          name: cljfx-calc-windows-x64
+          path: target/cljfx-calc.exe

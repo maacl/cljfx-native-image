@@ -26,17 +26,23 @@ jobs:
         with:
           cli: latest
 
+      - name: Unit tests
+        run: clojure -M:test
+
+      - name: UI resize test
+        run: xvfb-run -a clojure -M:test-ui
+
       # JavaFX has to start during AOT compilation, so it needs a display.
       - name: Native image
         run: xvfb-run -a clojure -T:build native
 
       - name: Shared libraries
         run: |
-          ls -lh target/sum
-          ldd target/sum
+          ls -lh target/cljfx-calc
+          ldd target/cljfx-calc
 
       - name: Smoke test
-        run: SUM_SMOKE_TEST=1 timeout 120 xvfb-run -a target/sum
+        run: CLJFX_CALC_SMOKE_TEST=1 timeout 120 xvfb-run -a target/cljfx-calc
 
       # A clean machine: no Java, no build tools, only GTK 3.
       - name: Smoke test on a clean Ubuntu 24.04
@@ -46,7 +52,7 @@ jobs:
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-3-0 xvfb xauth > /dev/null
             command -v java && exit 1 || echo 'No Java on this machine'
-            SUM_SMOKE_TEST=1 timeout 120 xvfb-run -a /app/sum"
+            CLJFX_CALC_SMOKE_TEST=1 timeout 120 xvfb-run -a /app/cljfx-calc"
 
       - name: Smoke test on a clean Debian 12
         run: |
@@ -54,9 +60,9 @@ jobs:
             set -e
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libgtk-3-0 xvfb xauth > /dev/null
-            SUM_SMOKE_TEST=1 timeout 120 xvfb-run -a /app/sum"
+            CLJFX_CALC_SMOKE_TEST=1 timeout 120 xvfb-run -a /app/cljfx-calc"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: sum-linux-x64
-          path: target/sum
+          name: cljfx-calc-linux-x64
+          path: target/cljfx-calc

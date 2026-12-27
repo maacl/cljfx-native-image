@@ -20,16 +20,22 @@ jobs:
         with:
           cli: latest
 
+      - name: Unit tests
+        run: clojure -M:test
+
+      - name: UI resize test
+        run: clojure -M:test-ui
+
       - name: Native image
         run: clojure -T:build native
 
       - name: Smoke test
         run: |
-          ls -lh target/sum
-          otool -L target/sum
-          SUM_SMOKE_TEST=1 target/sum
+          ls -lh target/cljfx-calc
+          otool -L target/cljfx-calc
+          CLJFX_CALC_SMOKE_TEST=1 target/cljfx-calc
 
       - uses: actions/upload-artifact@v4
         with:
-          name: sum-macos-arm64
-          path: target/sum
+          name: cljfx-calc-macos-arm64
+          path: target/cljfx-calc

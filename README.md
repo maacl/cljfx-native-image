@@ -1,10 +1,11 @@
-# cljfx native-image
+# cljfx-calc
 
-A minimal desktop app in Clojure with [cljfx](https://github.com/cljfx/cljfx) (JavaFX), compiled with GraalVM `native-image` into a single executable for macOS, Linux and Windows. Users don't need Java installed.
+A desktop calculator in Clojure with [cljfx](https://github.com/cljfx/cljfx) (JavaFX), compiled with GraalVM `native-image` into a standalone executable for macOS, Linux, and Windows. Users don't need Java installed.
 
-Two inputs, a button and a label with the sum:
+It supports decimal entry, sign changes, percentages, backspace, clear-entry, all-clear, the four arithmetic operations, chained calculations, and repeated equals.
+Backspace can also edit a displayed result; editing cancels repeated equals.
 
-![The app on macOS adding 2 and 3.5](screenshot.png)
+![Calculator showing the result 5.5](screenshot.png)
 
 ## Requirements
 
@@ -15,13 +16,22 @@ Two inputs, a button and a label with the sum:
 
 ## Usage
 
-Run it on the JVM:
+Run the calculator on the JVM:
 
 ```sh
 clojure -M:run
 ```
 
-Build the native executable (`target/sum`, or `target/sum.exe` on Windows) with GraalVM as `JAVA_HOME`:
+Run the unit tests:
+
+```sh
+clojure -M:test
+```
+
+To test the JavaFX layout at multiple window sizes, run `clojure -M:test-ui`.
+On headless Linux, use `xvfb-run -a clojure -M:test-ui`.
+
+Build the native executable (`target/cljfx-calc`, or `target/cljfx-calc.exe` on Windows) with GraalVM as `JAVA_HOME`:
 
 ```sh
 clojure -T:build native
@@ -31,22 +41,24 @@ On Linux, JavaFX starts while compiling, so it needs a display. Without one, use
 
 `native-image` only builds for the system it runs on: build on each operating system.
 
-## Smoke test
+## Native smoke test
 
-Missing native-image metadata only shows up at run time. With `SUM_SMOKE_TEST`, the executable types two numbers, presses the button, checks the result and exits with 0, or 1 when something fails:
+Missing native-image metadata only shows up at run time. Set `CLJFX_CALC_SMOKE_TEST` to have the executable enter a calculation, verify the result, and exit with 0 on success or 1 on failure:
 
 ```sh
-SUM_SMOKE_TEST=1 target/sum
+CLJFX_CALC_SMOKE_TEST=1 target/cljfx-calc
 ```
 
-## How it works
+On Windows, set `CLJFX_CALC_SMOKE_TEST=1` in the environment before launching `target\cljfx-calc.exe`.
 
-- `src/sum/core`: business logic, pure functions without JavaFX.
-- `src/sum/infra/ui.clj`: the cljfx interface.
-- `src/launcher/sum.clj`: entry point of the native executable. It is initialized at build time, starts JavaFX with `Application/launch` and loads the interface at run time.
+## Project structure
+
+- `src/calc/core`: pure calculator state transitions without JavaFX.
+- `src/calc/infra/ui.clj`: the cljfx interface.
+- `src/launcher/calc.clj`: entry point of the native executable. It starts JavaFX with `Application/launch` and loads the interface at run time.
 - `build.clj`: AOT compiles the app and the cljfx components it uses, writes the reflection metadata Clojure needs and runs `native-image`. JavaFX is linked statically with [StaticFX](https://github.com/HebiRobotics/jfx-static-feature).
 
-The GitHub Actions workflows (`.github/workflows/`) build the executable on macOS, Linux and Windows and run the smoke test on each one. On Linux, it also runs on clean Ubuntu 24.04 and Debian 12 containers without Java.
+The GitHub Actions workflows (`.github/workflows/`) build the executable on macOS, Linux, and Windows and run the smoke test on each platform. On Linux, it also runs on clean Ubuntu 24.04 and Debian 12 containers without Java. Native images must be built on their target operating system.
 
 ## Contributing
 
